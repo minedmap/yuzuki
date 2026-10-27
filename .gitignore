@@ -1,0 +1,6 @@
+data/
+artifacts/
+runs/
+sessions/
+.venv/
+__pycache__/
