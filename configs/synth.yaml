@@ -1,0 +1,15 @@
+# backend: gemini | openai(호환: DeepSeek/OpenRouter)
+backend: openai
+model: deepseek-flash
+base_url: https://api.deepseek.com
+key_env: DEEPSEEK_API_KEY
+# backend: gemini
+# model: gemini-3-flash-preview   # 무료티어 모델당 20req/day
+temperature: 1.0
+facts: data/raw/facts.json
+conv_per_request: 4
+concurrency: 8
+seed: 7
+n_conv:
+  train: 8000
+  heldout: 400   # 필터 후 300개 선택

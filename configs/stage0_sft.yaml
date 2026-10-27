@@ -1,0 +1,18 @@
+# Stage 0 — 기초 대화 full FT (Kaggle T4x2, fp16)
+stage: stage0
+init: Qwen/Qwen3-0.6B-Base
+data:
+  - {train: data/processed/stage0/train.jsonl, val: data/processed/stage0/val.jsonl, system: generic}
+max_len: 2048
+epochs: 1
+lr: 2.0e-5
+warmup_ratio: 0.03
+weight_decay: 0.0
+per_device_bs: 4
+grad_accum: 8          # eff bs = 4*8*2 = 64
+fp16: true             # T4: bf16 불가
+gradient_checkpointing: true
+save_every_epoch: 0.5
+logging_steps: 20
+# packing: PLAN은 on(샘플간 attention 분리). T4엔 flash-attn 없음 → group_by_length 동적 패딩으로 대체.
+save_total_limit: 2

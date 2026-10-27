@@ -114,6 +114,11 @@ class Tags:
                 f"<scene>{sc}</scene>\n"
                 f"<judge>{jd}</judge>\n")
 
+    def to_dict(self) -> dict:
+        return {"database": list(self.database.lines) if self.database else [],
+                "scene": self.scene.serialize() if self.scene else "",
+                "judge": self.judge.serialize() if self.judge else ""}
+
     @classmethod
     def from_dict(cls, d: dict | None) -> "Tags":
         if not d:
