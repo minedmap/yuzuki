@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>유즈키 테스트 (stage1 v2)</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#111;color:#eee}
+#app{display:flex;flex-direction:column;height:100dvh;max-width:720px;margin:auto}
+header{padding:8px 12px;background:#1b1b1b;font-size:14px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#log{flex:1;overflow-y:auto;padding:12px;-webkit-overflow-scrolling:touch}
+.m{max-width:85%;padding:9px 12px;border-radius:14px;margin:6px 0;white-space:pre-wrap;word-break:break-word;line-height:1.45}
+.u{background:#2d5bd7;margin-left:auto}.a{background:#2a2a2a}.e{background:#5a1f1f}
+#bar{display:flex;gap:6px;padding:8px;background:#1b1b1b;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+#in{flex:1;font-size:16px;padding:10px;border-radius:10px;border:0;background:#2a2a2a;color:#eee}
+button{font-size:15px;padding:8px 12px;border:0;border-radius:10px;background:#444;color:#eee}
+#send{background:#2d5bd7}
+#opt{display:none;padding:8px 12px;background:#181818;font-size:13px}
+#opt label{display:block;margin:6px 0}#opt select,#opt input,#opt textarea{font-size:14px;background:#2a2a2a;color:#eee;border:0;border-radius:6px;padding:4px}
+#opt textarea{width:100%;height:60px}
+</style></head><body><div id="app">
+<header><b>유즈키 · stage1 v2</b><span><button id="tg">설정</button> <button id="rs">초기화</button></span></header>
+<div id="opt">
+<label>mood <select id="mood"><option>기본</option><option>흥미</option><option>애정</option><option>신뢰</option><option>질투</option><option>서운함</option><option>불안</option><option>당황</option></select>
+ intensity <input id="int" type="range" min="0" max="3" value="0"><span id="intv">0</span></label>
+<label>stage <select id="stage"><option>처음</option><option>친해짐</option><option>친밀</option></select>
+ mode <select id="mode"><option>일상</option><option>장난</option><option>진지</option><option>정보</option><option>창작</option></select>
+ length <select id="len"><option>short</option><option>medium</option><option>long</option></select></label>
+<label>temperature <input id="temp" type="range" min="0.1" max="1.3" step="0.1" value="0.8"><span id="tv">0.8</span></label>
+<label>database (한 줄 = 사실 1개)<textarea id="db"></textarea></label>
+</div>
+<div id="log"></div>
+<div id="bar"><input id="in" placeholder="말 걸기…" autocomplete="off"><button id="send">전송</button></div>
+</div><script>
+const $=id=>document.getElementById(id);let hist=[];let busy=false;
+const save=()=>localStorage.setItem('yz_hist',JSON.stringify(hist));
+try{hist=JSON.parse(localStorage.getItem('yz_hist')||'[]')}catch(e){hist=[]}
+function add(cls,t){const d=document.createElement('div');d.className='m '+cls;d.textContent=t;$('log').appendChild(d);$('log').scrollTop=1e9;return d}
+hist.forEach(m=>add(m.role==='user'?'u':'a',m.content));
+$('tg').onclick=()=>{const o=$('opt');o.style.display=o.style.display==='block'?'none':'block'};
+$('rs').onclick=()=>{hist=[];save();$('log').innerHTML=''};
+$('int').oninput=()=>$('intv').textContent=$('int').value;$('temp').oninput=()=>$('tv').textContent=$('temp').value;
+function rebirth(){hist=[];save();$('log').innerHTML='';$('mood').value='기본';$('int').value=0;$('intv').textContent='0';$('stage').value='처음';$('mode').value='일상';$('len').value='short';add('e','[세션 초기화됨 — 기록·scene 리셋, database 유지]')}
+async function send(){let t=$('in').value.trim();if(busy)return;
+ if(/^<rebirth>$/i.test(t)){$('in').value='';rebirth();t='';}else if(!t)return;
+ busy=true;$('in').value='';
+ hist.push({role:'user',content:t});save();if(t)add('u',t);const w=add('a','…');
+ try{const r=await fetch('chat_stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:hist,
+   scene:`mood=${$('mood').value} intensity=${$('int').value} stage=${$('stage').value}`,
+   judge:`mode=${$('mode').value} length=${$('len').value}`,database:$('db').value.split('\n'),temperature:+$('temp').value})});
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',out='';for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){const ln=buf.slice(0,i);buf=buf.slice(i+1);if(!ln)continue;const j=JSON.parse(ln);if(j.error)throw new Error(j.error);out+=j.t;w.textContent=out;w.scrollIntoView({block:'end'})}}out=out.trim();w.textContent=out||'(빈 응답)';hist.push({role:'assistant',content:out||'…'});save();
+ }catch(e){w.className='m e';w.textContent='오류: '+e.message;hist.pop();save()}busy=false}
+$('send').onclick=send;$('in').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing)send()});
+</script></body></html>

@@ -5,15 +5,16 @@ data:
   - {train: data/processed/persona/train.jsonl, val: data/processed/persona/val.jsonl, system: core}
   - {train: data/processed/stage0/train.jsonl, val: data/processed/stage0/val.jsonl, system: generic, max_samples: 900}
 max_len: 2048
-epochs: 3
-lr: 1.0e-5
+epochs: 4
+lr: 5.0e-5          # v1(1e-5)은 가중치 변화 미미·EOS 미학습
 warmup_ratio: 0.03
 weight_decay: 0.0
-per_device_bs: 4
-grad_accum: 4          # eff bs = 4*4*2 = 32
+per_device_bs: 1
+grad_accum: 16         # eff bs = 1*16*2 = 32 (bs4는 logits OOM)
 fp16: true
 gradient_checkpointing: true
 save_every_epoch: 1.0
 logging_steps: 5
 save_total_limit: 1
 seed: 7
+optim: adamw_bnb_8bit   # fp32 Adam 상태 4.8GB → 1.2GB (T4 15GB OOM 방지)

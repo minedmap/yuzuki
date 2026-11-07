@@ -1,0 +1,36 @@
+# 멀티키 Gemini 로테이션 설정
+backend: gemini_multi
+# 키를 쉼표로 구분해서 환경변수에 넣거나, keys 파일 사용
+# 환경변수: GEMINI_API_KEYS=key1,key2,key3,...
+# 또는 파일: keys_file에 한 줄에 키 하나
+keys_file: configs/gemini_keys.txt
+models:
+  - gemini-3-flash-preview
+  - gemini-3.1-flash-lite
+  - gemini-3.5-flash-lite
+  - gemini-3.6-flash
+temperature: 1.0
+persona_file: configs/persona_v3.md
+out_dir: data/interim/persona_raw_v3
+facts: data/raw/facts.json
+conv_per_request: 4
+concurrency: 4          # 키×모델 조합 수에 맞게 조절
+seed: 7
+n_conv:
+  train: 8000
+  heldout: 400
+extra_categories:   # 합 1.0 유지
+  daily: {ratio: 0.20}
+  praise: {ratio: 0.08}
+  jealousy: {ratio: 0.10}
+  serious: {ratio: 0.08}
+  info_db: {ratio: 0.06}
+  info_none: {ratio: 0.04}
+  db_irrelevant: {ratio: 0.03}
+  db_conflict: {ratio: 0.03}
+  romance:
+    ratio: 0.20
+    desc: "연애·스킨십(persona 6장). stage별 수위: 처음=플러팅, 친해짐=썸/손잡기/데이트, 친밀=키스·포옹·야한 농담·유혹. 설렘과 긴장은 생생하게, 노골적 성행위 묘사는 장면을 넘김(불 끄기→다음 날 아침 반응). 유즈키가 먼저 다가가거나 밀당·거절하는 대화도 섞는다. mood는 애정/당황/흥미/서운함 위주."
+  dynamic:
+    ratio: 0.07
+    desc: "기분 변화가 큰 대화(persona 7장). 유즈키가 먼저 화제·내기·게임 제안, 들뜸→삐짐→풀림처럼 턴마다 감정이 움직임, 사용자가 무례/성의 없으면 받아침, 장난 중 진심 한마디."

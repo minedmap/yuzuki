@@ -19,7 +19,8 @@ import torch
 import yaml
 from torch.utils.data import Dataset
 
-from ..template import GENERIC_SYSTEM, CORE_SYSTEM, SFTCollator, tokenize_with_labels
+from .. import compat  # noqa: F401  (Kanana LlamaConfig 검증 패치)
+from ..template import GENERIC_SYSTEM, CORE_SYSTEM, SFTCollator, set_format, tokenize_with_labels
 from ..tokenizer_setup import setup_model, setup_tokenizer
 
 SYSTEMS = {"generic": GENERIC_SYSTEM, "core": CORE_SYSTEM}
@@ -38,6 +39,9 @@ class JsonlSFT(Dataset):
             if "max_samples" in s and split == "train":
                 rnd.shuffle(data)
                 data = data[: s["max_samples"]]
+            if "val_max" in s and split == "val":
+                rnd.shuffle(data)
+                data = data[: s["val_max"]]
             sys_text = SYSTEMS[s.get("system", "core")]
             for r in data:
                 rows.append((r["messages"], SYSTEMS.get(r.get("system"), sys_text)))
@@ -79,8 +83,11 @@ def main():
         (out / "config_resolved.json").write_text(json.dumps(cfg, ensure_ascii=False, indent=1))
 
     init = cfg["init"]
+    set_format(cfg.get("chat_format", "chatml"))
     is_base = init == "Qwen/Qwen3-0.6B-Base"
     tok = setup_tokenizer() if is_base else AutoTokenizer.from_pretrained(init)
+    if tok.pad_token_id is None:
+        tok.pad_token = tok.eos_token
     model = AutoModelForCausalLM.from_pretrained(init, dtype=torch.float32,
                                                  attn_implementation="sdpa")
     if is_base:
@@ -131,6 +138,7 @@ def main():
         dataloader_num_workers=2,
         ddp_find_unused_parameters=False,
         seed=cfg.get("seed", 42),
+        optim=cfg.get("optim", "adamw_torch"),
         remove_unused_columns=False,
     )
     trainer = Trainer(model=model, args=args, train_dataset=train, eval_dataset=val,

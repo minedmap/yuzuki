@@ -10,8 +10,11 @@ STAGE=$(mktemp -d -p "${TMPDIR:-/tmp}")
 DS=$STAGE/ds; K=$STAGE/kernel; mkdir -p "$DS" "$K"
 
 # 번들 (data는 processed만 + 이전 stage 체크포인트 디렉터리가 있으면 포함)
-tar czf "$DS/yuzuki_bundle.tgz" --transform 's,^,yuzuki/,' \
-  src configs PLAN.md $(ls -d data/processed 2>/dev/null) $(ls -d ${YZ_EXTRA:-} 2>/dev/null)
+EXTRAS=(); for p in data/processed ${YZ_EXTRA:-}; do [[ -e "$p" ]] && EXTRAS+=("$p"); done
+# 주의: 빈 인자로 `ls -d` 하면 '.' 이 나와 .venv까지 묶임 → 명시적 배열 사용
+tar czf "$DS/yuzuki_bundle.tgz" --exclude=.venv --exclude=.git --exclude=__pycache__ --exclude=gemini_keys.txt --exclude="*key*" \
+  --transform 's,^,yuzuki/,' src configs PLAN.md "${EXTRAS[@]}"
+tar tzf "$DS/yuzuki_bundle.tgz" | grep -qE '\.venv/|key' && { echo "bundle contains .venv"; exit 1; }
 cat > "$DS/dataset-metadata.json" <<EOF
 {"title": "yuzuki-bundle-$SLUG", "id": "$USER/yuzuki-bundle-$SLUG", "licenses": [{"name": "other"}]}
 EOF

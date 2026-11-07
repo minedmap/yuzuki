@@ -40,7 +40,7 @@ class Generator:
         self.dev = dev
         self.gen_kw = dict(do_sample=True, temperature=temperature, top_p=top_p,
                            repetition_penalty=repetition_penalty)
-        self.im_end = self.tok.convert_tokens_to_ids("<|im_end|>")
+        self.im_end = [self.tok.convert_tokens_to_ids(x) for x in ("<|im_end|>", "<|endoftext|>", "<tool_call>", "</tool_call>", "<|im_start|>")]
         self.length = "short"
 
     def __call__(self, prompt: str) -> str:

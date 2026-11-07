@@ -1,0 +1,23 @@
+# Stage 1 Kanana v3 — 페르소나 v3(4381) LoRA SFT, llama3 템플릿
+# 이전 Qwen3-0.6B-Base 설정은 stage1_persona_sft.yaml에 보존.
+stage: stage1_kanana_v3
+init: kakaocorp/kanana-1.5-2.1b-instruct-2505
+chat_format: llama3
+data:
+  - {train: data/processed/persona_v3/train.jsonl, val: data/processed/persona_v3/val.jsonl, system: core}
+  - {train: data/processed/stage0/train.jsonl, val: data/processed/stage0/val.jsonl, system: generic, max_samples: 300, val_max: 50}
+max_len: 2048
+epochs: 2
+lr: 2.0e-4            # LoRA
+warmup_ratio: 0.03
+weight_decay: 0.0
+per_device_bs: 1
+grad_accum: 8         # eff bs = 1*8*2 = 16
+fp16: true
+gradient_checkpointing: true
+save_every_epoch: 1.0
+logging_steps: 5
+save_total_limit: 3   # epoch별 체크포인트 전부 보존
+seed: 7
+optim: adamw_torch
+lora: {r: 32, alpha: 64, dropout: 0.05}

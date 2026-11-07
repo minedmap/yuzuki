@@ -30,9 +30,10 @@ if os.path.exists(WORK):
     shutil.rmtree(WORK)
 shutil.copytree("/kaggle/tmp_x/yuzuki", WORK)
 
-sh("pip -q install 'transformers==5.21.0' peft datasketch pyyaml 2>&1 | tail -2")
+sh("pip -q install 'transformers==5.21.0' peft datasketch pyyaml bitsandbytes 2>&1 | tail -2")
+sh("pip -q uninstall -y torchao 2>&1 | tail -1")  # Kaggle torchao 0.10 ↔ peft 비호환
 sh("nvidia-smi --query-gpu=name,memory.total --format=csv")
 ov = f"--override {EXTRA}" if EXTRA else ""
-sh(f"cd {WORK} && PYTHONPATH=src RUN_TS=kaggle torchrun --nproc_per_node "
+sh(f"cd {WORK} && PYTHONPATH=src RUN_TS=kaggle PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True torchrun --nproc_per_node "
    f"$(nvidia-smi -L | wc -l) -m yuzuki.train.sft --config {STAGE_CFG} {ov}")
 print("DONE_OK", flush=True)

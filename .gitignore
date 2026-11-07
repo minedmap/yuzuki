@@ -4,3 +4,6 @@ runs/
 sessions/
 .venv/
 __pycache__/
+configs/gemini_keys.txt
+*.bak-*
+.pytest_cache/
